@@ -1,6 +1,8 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+  <meta name="referrer" content="no-referrer">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Informações para Análise Jurídica - Seminovos | Grupo Jorlan</title>
@@ -92,9 +94,9 @@ textarea{min-height:92px;resize:vertical}
     <div class="section">
       <div class="section-title">Identificação da negociação</div>
       <div class="grid">
-        <div><label for="data" class="req">Data</label><input id="data" type="date"></div>
+        <div><label for="data" class="req">Data</label><input autocomplete="off" id="data" type="date"></div>
         <div class="full"><label for="loja" class="req">Loja</label>
-          <select id="loja">
+          <select autocomplete="off" id="loja">
             <option value="">Selecione a loja...</option>
             <optgroup label="Belo Horizonte">
               <option value="01.542.240/0016-67">JORLAN CHEVROLET BARÃO</option>
@@ -136,7 +138,7 @@ textarea{min-height:92px;resize:vertical}
             </optgroup>
           </select>
         </div>
-        <div class="full"><label for="responsavel" class="req">Nome do vendedor</label><input id="responsavel" placeholder="Nome do vendedor responsável pela negociação"></div>
+        <div class="full"><label for="responsavel" class="req">Nome do vendedor</label><input autocomplete="off" id="responsavel" placeholder="Nome do vendedor responsável pela negociação"></div>
       </div>
     </div>
 
@@ -144,7 +146,7 @@ textarea{min-height:92px;resize:vertical}
       <div class="section-title">Veículo vendido</div>
       <div class="grid">
         <div class="full"><label for="tipoVenda" class="req">Tipo do veículo vendido</label>
-          <select id="tipoVenda" onchange="toggleTipoVenda()">
+          <select autocomplete="off" id="tipoVenda" onchange="toggleTipoVenda()">
             <option value="">Selecione...</option>
             <option value="0km">Zero quilômetro</option>
             <option value="seminovo">Seminovo</option>
@@ -152,7 +154,7 @@ textarea{min-height:92px;resize:vertical}
         </div>
         <div class="full">
           <label for="tipoComprador" class="req">Tipo de comprador</label>
-          <select id="tipoComprador" onchange="toggleTipoComprador()">
+          <select autocomplete="off" id="tipoComprador" onchange="toggleTipoComprador()">
             <option value="">Selecione...</option>
             <option value="CPF">Pessoa Física (CPF)</option>
             <option value="CNPJ">Pessoa Jurídica (CNPJ)</option>
@@ -160,26 +162,26 @@ textarea{min-height:92px;resize:vertical}
         </div>
         <div>
           <label id="labelNomeComprador" for="nomeComprador" class="req">Nome / Razão Social</label>
-          <input id="nomeComprador" placeholder="Selecione o tipo de comprador">
+          <input autocomplete="off" id="nomeComprador" placeholder="Selecione o tipo de comprador">
         </div>
         <div>
           <label id="labelDocComprador" for="docComprador" class="req">CPF / CNPJ</label>
-          <input id="docComprador" inputmode="numeric" placeholder="Selecione CPF ou CNPJ">
+          <input autocomplete="off" id="docComprador" inputmode="numeric" placeholder="Selecione CPF ou CNPJ">
         </div>
 
         <div id="modeloVendaWrap" class="conditional full">
           <label for="modeloVenda" class="req">Modelo</label>
-          <input id="modeloVenda" placeholder="Informe o modelo do veículo zero quilômetro">
+          <input autocomplete="off" id="modeloVenda" placeholder="Informe o modelo do veículo zero quilômetro">
         </div>
         <div id="placaVendaWrap" class="conditional full">
           <label for="placaVenda" class="req">Placa</label>
-          <input id="placaVenda" maxlength="8" placeholder="Ex.: ABC1D23">
+          <input autocomplete="off" id="placaVenda" maxlength="8" placeholder="Ex.: ABC1D23">
         </div>
-        <div><label for="valorVenda" class="req">Valor da venda</label><input id="valorVenda" inputmode="decimal" placeholder="R$ 0,00"></div>
+        <div><label for="valorVenda" class="req">Valor da venda</label><input autocomplete="off" id="valorVenda" inputmode="decimal" placeholder="R$ 0,00"></div>
         <div><label for="finVenda" class="req">Venda financiada?</label>
-          <select id="finVenda"><option value="">Selecione...</option><option>Não</option><option>Sim</option></select>
+          <select autocomplete="off" id="finVenda"><option value="">Selecione...</option><option>Não</option><option>Sim</option></select>
         </div>
-        <div class="full"><label for="obsFinVenda">Complemento do financiamento</label><input id="obsFinVenda" placeholder="Informações complementares, se houver"></div>
+        <div class="full"><label for="obsFinVenda">Complemento do financiamento</label><input autocomplete="off" id="obsFinVenda" placeholder="Informações complementares, se houver"></div>
       </div>
     </div>
 
@@ -187,16 +189,16 @@ textarea{min-height:92px;resize:vertical}
       <div class="section-title">Veículo recebido na troca</div>
       <div class="grid">
         <div class="full"><label for="mesmaPessoa" class="req">O veículo recebido na troca está em nome da mesma pessoa que está comprando o veículo vendido?</label>
-          <select id="mesmaPessoa" onchange="toggleTroca()"><option value="">Selecione...</option><option>Sim</option><option>Não</option></select>
+          <select autocomplete="off" id="mesmaPessoa" onchange="toggleTroca()"><option value="">Selecione...</option><option>Sim</option><option>Não</option></select>
         </div>
 
         <div id="dadosTrocaWrap" class="full conditional">
           <div class="grid">
             <div><label for="finTroca" class="req">Veículo recebido possui financiamento?</label>
-              <select id="finTroca"><option value="">Selecione...</option><option>Não</option><option>Sim</option></select>
+              <select autocomplete="off" id="finTroca"><option value="">Selecione...</option><option>Não</option><option>Sim</option></select>
             </div>
-            <div><label for="valorTroca" class="req">Valor pago no veículo recebido</label><input id="valorTroca" inputmode="decimal" placeholder="R$ 0,00"></div>
-            <div class="full"><label for="obsFinTroca">Complemento do financiamento</label><input id="obsFinTroca" placeholder="Informações complementares, se houver"></div>
+            <div><label for="valorTroca" class="req">Valor pago no veículo recebido</label><input autocomplete="off" id="valorTroca" inputmode="decimal" placeholder="R$ 0,00"></div>
+            <div class="full"><label for="obsFinTroca">Complemento do financiamento</label><input autocomplete="off" id="obsFinTroca" placeholder="Informações complementares, se houver"></div>
           </div>
         </div>
 
@@ -204,7 +206,7 @@ textarea{min-height:92px;resize:vertical}
           <div class="grid">
             <div class="full">
               <label for="tipoProprietario" class="req">Tipo de proprietário</label>
-              <select id="tipoProprietario" onchange="toggleTipoProprietario()">
+              <select autocomplete="off" id="tipoProprietario" onchange="toggleTipoProprietario()">
                 <option value="">Selecione...</option>
                 <option value="CPF">Pessoa Física (CPF)</option>
                 <option value="CNPJ">Pessoa Jurídica (CNPJ)</option>
@@ -212,14 +214,14 @@ textarea{min-height:92px;resize:vertical}
             </div>
             <div>
               <label id="labelNomeProprietario" for="nomeProprietarioDivergente" class="req">Nome / Razão Social</label>
-              <input id="nomeProprietarioDivergente" placeholder="Selecione o tipo de proprietário">
+              <input autocomplete="off" id="nomeProprietarioDivergente" placeholder="Selecione o tipo de proprietário">
             </div>
             <div>
               <label id="labelDocProprietario" for="docProprietarioDivergente" class="req">CPF / CNPJ do proprietário</label>
-              <input id="docProprietarioDivergente" inputmode="numeric" placeholder="Selecione CPF ou CNPJ">
+              <input autocomplete="off" id="docProprietarioDivergente" inputmode="numeric" placeholder="Selecione CPF ou CNPJ">
             </div>
             <div class="full"><label for="parentesco" class="req">Grau de parentesco / vínculo</label>
-              <select id="parentesco">
+              <select autocomplete="off" id="parentesco">
                 <option value="">Selecione...</option>
                 <option>1º grau</option>
                 <option>2º grau</option>
@@ -229,7 +231,7 @@ textarea{min-height:92px;resize:vertical}
                 <option>Outro</option>
               </select>
             </div>
-            <div class="full"><label for="observacoes">Observação complementar</label><textarea id="observacoes" placeholder="Registre qualquer informação complementar relevante para a análise jurídica."></textarea></div>
+            <div class="full"><label for="observacoes">Observação complementar</label><textarea autocomplete="off" id="observacoes" placeholder="Registre qualquer informação complementar relevante para a análise jurídica."></textarea></div>
           </div>
         </div>
       </div>
@@ -380,6 +382,7 @@ function toggleTroca(){
 }
 function limpar(){
   ids.forEach(id=>{const e=el(id);if(e)e.value=""});
+  document.querySelectorAll("[data-out], #psLojaNome, #psTipoVenda").forEach(node=>{node.textContent="";});
   hoje();toggleTipoVenda();toggleTipoComprador();toggleTroca();toggleTipoProprietario();
 }
 function fmtData(s){
@@ -439,10 +442,16 @@ function popularImpressao(){
     el("psLabelDocProp").textContent=val("tipoProprietario")==="CNPJ"?"CNPJ do proprietário":"CPF do proprietário";
   }
 }
+let impressaoPendente=false;
+window.addEventListener("afterprint",()=>{
+  if(impressaoPendente){impressaoPendente=false;limpar();}
+});
+window.addEventListener("pageshow",e=>{if(e.persisted){impressaoPendente=false;limpar();}});
 function gerarPDF(){
   if(!validar())return;
   popularImpressao();
-  window.print();
+  impressaoPendente=true;
+  try{window.print();}catch(erro){impressaoPendente=false;limpar();throw erro;}
 }
 hoje();
 toggleTipoVenda();

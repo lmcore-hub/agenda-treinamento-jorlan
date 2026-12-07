@@ -247,7 +247,7 @@ test('Administrative pages load the lifecycle before consumers', () => {
 function panelResponse(name) {
   if (name === 'training_admin_session_profile') return { data: { display_name: 'Test admin', role: 'Administrador' } };
   if (name === 'training_admin_get_state') return { data: { slots: [], courses: [] } };
-  if (name === 'training_admin_list_users' || name === 'training_admin_get_pending_slot_changes') return { data: [] };
+  if (name === 'training_admin_list_users' || name === 'training_admin_get_pending_slot_changes' || name === 'training_admin_get_course_messages' || name === 'training_admin_get_whatsapp_dispatches') return { data: [] };
   if (name === 'training_admin_logout') return { data: true };
   throw new Error('Unexpected RPC in integration test');
 }
@@ -255,6 +255,7 @@ test('Current panel scripts load normally and the actual Sair button invokes ser
   const env = environment('painel-administrador.html', null, panelResponse); seed(env);
   try {
     session(env);
+    env.evaluate('assets/js/course-messages.js');
     for (const file of ['painel-unificado','admin-bookings','admin-scheduler','usuarios-admin']) env.evaluate(`assets/js/${file}.js`);
     await tick(); await tick();
     assert.equal(env.window.document.getElementById('current-admin-badge').textContent, 'Test admin • Administrador');

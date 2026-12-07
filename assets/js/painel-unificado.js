@@ -203,7 +203,19 @@
   async function saveEdit(e){ e.preventDefault(); try{ await rpc('training_admin_update_user',{p_session_token:state.sessionToken,p_user_id:els.editUserId.value,p_display_name:els.editDisplayName.value.trim(),p_email:els.editEmail.value.trim(),p_role:els.editRole.value,p_account_tier:els.editTier.value,p_is_active:els.editActive.value==='true'}); feedback(els.editFeedback,'success','Usuário salvo.'); await loadUsers(); setTimeout(closeEdit,600); }catch(err){ feedback(els.editFeedback,'error',err.message||'Erro ao salvar.'); } }
   async function deleteUser(id){ try{ await rpc('training_admin_delete_user',{p_session_token:state.sessionToken,p_user_id:id}); feedback(els.tableFeedback,'success','Usuário excluído.'); await loadUsers(); }catch(e){ feedback(els.tableFeedback,'error',e.message||'Erro ao excluir usuário.'); } }
   function bindEvents(){
-    document.querySelectorAll('.tab').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));btn.classList.add('active');$('panel-'+btn.dataset.tab).classList.add('active');}));
+    const tabs=Array.from(document.querySelectorAll('[data-tab]'));
+    function selectTab(name,remember=false){
+      const selected=tabs.find(button=>button.dataset.tab===name)||tabs[0];if(!selected)return;
+      tabs.forEach(button=>{const active=button===selected;button.classList.toggle('active',active);button.setAttribute('aria-selected',String(active));button.tabIndex=active?0:-1;const panel=$('panel-'+button.dataset.tab);if(panel){panel.classList.toggle('active',active);panel.hidden=!active}});
+      if(remember){const url=new URL(location.href);url.searchParams.set('tab',selected.dataset.tab);history.replaceState({},'',url.pathname+url.search+url.hash)}
+      window.dispatchEvent(new CustomEvent('training-panel-selected',{detail:{panel:selected.dataset.tab}}));
+    }
+    tabs.forEach((button,index)=>{
+      button.addEventListener('click',()=>selectTab(button.dataset.tab,true));
+      button.addEventListener('keydown',event=>{let target;if(event.key==='ArrowRight')target=tabs[(index+1)%tabs.length];if(event.key==='ArrowLeft')target=tabs[(index-1+tabs.length)%tabs.length];if(event.key==='Home')target=tabs[0];if(event.key==='End')target=tabs[tabs.length-1];if(target){event.preventDefault();target.focus();selectTab(target.dataset.tab,true)}});
+    });
+    selectTab(new URLSearchParams(location.search).get('tab')||'agenda');
+    window.addEventListener('popstate',()=>selectTab(new URLSearchParams(location.search).get('tab')||'agenda'));
     els.logout.addEventListener('click', () => session.logout(sb));
     els.refreshAgenda.addEventListener('click',loadAgenda); if (els.prevWeek) els.prevWeek.addEventListener('click',prevWeek); els.extendWeek.addEventListener('click',extendWeek); els.exportCsv.addEventListener('click',exportCsv);
     els.agendaGrid.addEventListener('click',e=>{const b=e.target.closest('button[data-slot-toggle]'); if(b) toggleSlot(b.dataset.slotToggle,b.dataset.blocked==='true');});

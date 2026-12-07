@@ -1,0 +1,126 @@
+/* Unified administrative workspace. Candidate pages keep their independent styles. */
+.admin-workspace{--bg:#f2f5fa;--card:#fff;--ink:#17263d;--muted:#646A73;--line:#dce4ee;--soft:#f3f6fa;--black:#10284D;background:var(--bg);color:var(--ink)}
+.admin-workspace .topbar{min-height:72px;height:auto;border-bottom:1px solid var(--line);box-shadow:0 1px 8px #10284d03}
+.admin-workspace .topbar-inner{max-width:1500px;padding:10px 24px;gap:18px;flex-direction:row;align-items:center;flex-wrap:wrap}
+.admin-workspace .platform-app-brand{gap:16px}
+.admin-workspace .platform-app-brand>img{width:200px;height:auto;max-width:none}
+.admin-workspace .platform-product-name{padding-left:16px;font-size:13px;line-height:1.25}
+.admin-workspace .platform-product-name small{margin-top:3px;font-size:10px}
+.admin-workspace .top-actions{gap:8px;margin-left:auto}
+.admin-workspace .top-actions .btn{padding:8px 12px;min-height:34px;font-size:12px;border-radius:10px}
+.admin-workspace .page{max-width:1500px;padding:22px 24px 36px;min-width:0}
+.admin-workspace .hero{align-items:center;gap:18px;margin-bottom:18px}
+.admin-workspace .hero h1{font-size:28px;line-height:1.15;letter-spacing:-.035em;margin:0 0 6px;font-weight:850}
+.admin-workspace .hero p{max-width:820px;font-size:14px;line-height:1.5;margin:0;color:var(--muted)}
+.admin-workspace #current-admin-badge{padding:7px 10px;border-radius:10px;font-size:12px;line-height:1.3;font-weight:750;background:#fff;color:#526174;max-width:100%;overflow-wrap:anywhere}
+.admin-workspace .tabs{display:inline-flex;max-width:100%;gap:4px;padding:5px;margin:0 0 20px;background:#e8eef6;border:1px solid #dce5f0;border-radius:14px;align-items:center;flex-wrap:wrap}
+.admin-workspace .tabs .tab{padding:9px 15px;min-height:36px;border:1px solid transparent;border-radius:10px;background:transparent;color:#526174;font-size:13px;font-weight:750;line-height:1.2}
+.admin-workspace .tabs .tab:hover{background:#f5f8fc;color:#10284D}
+.admin-workspace .tabs .tab.active{background:#fff;border-color:#fff;color:#10284D;box-shadow:0 2px 7px #10284d10}
+.admin-workspace .tabs .tab:focus-visible{outline:3px solid #00A7E6;outline-offset:2px}
+.admin-workspace .panel{min-width:0}
+.admin-workspace .panel.active{display:block}
+.admin-workspace .op-card,.admin-workspace .users-card,.admin-workspace .side-card{border:1px solid var(--line);border-radius:18px;box-shadow:0 5px 18px #10284d04}
+.admin-workspace .op-card{padding:18px;margin-bottom:16px}
+.admin-workspace .op-top h2,.admin-workspace .section-head h2{font-size:22px;line-height:1.2;font-weight:850;letter-spacing:-.025em}
+.admin-workspace .op-top p{font-size:13px;line-height:1.5}
+.admin-workspace .op-btn,.admin-workspace .btn{border-radius:10px;font-weight:750}
+.admin-workspace .op-table-wrap,.admin-workspace .table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:13px;background:#fff}
+.admin-workspace .op-table{min-width:1120px}
+.admin-workspace .op-table th,.admin-workspace .op-booking-table th{padding:10px;font-size:10px;background:#f0f4fa;border-bottom:1px solid var(--line);color:#526174}
+.admin-workspace .op-table td,.admin-workspace .op-booking-table td{padding:11px 10px;font-size:12px;line-height:1.4;border-color:#e7edf4}
+.admin-workspace .op-slot-row td:first-child{max-width:270px;overflow-wrap:anywhere}
+.admin-workspace .op-slot-row strong{font-size:13px;line-height:1.35}
+.admin-workspace .op-client-section{border-color:var(--line)}
+.admin-workspace .user-layout{gap:18px}
+.admin-workspace .side-card h3{font-size:22px;line-height:1.2}
+.admin-workspace .platform-powered-by{padding-top:12px;font-size:10px}
+
+/* The exam application mounts directly in the existing tab, without a second page shell. */
+.admin-workspace #panel-provas,.admin-workspace #panel-provas #app{width:100%;min-width:0;max-width:none;height:auto;min-height:0;overflow:visible}
+.admin-workspace #app{color:var(--ink);font-size:13px;line-height:1.45}
+.admin-workspace #app a{text-decoration:none;color:inherit}
+.admin-workspace #app button,.admin-workspace #app .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 11px;min-height:34px;border:1px solid #d5dfeb;border-radius:10px;background:#fff;color:#263c5a;font:750 12px/1.3 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;cursor:pointer;text-decoration:none}
+.admin-workspace #app button:hover,.admin-workspace #app .btn:hover{border-color:#a4bedf;background:#f5f8fd}
+.admin-workspace #app button:disabled{opacity:.5;cursor:not-allowed}
+.admin-workspace #app .primary{background:#10284D!important;color:#fff!important;border-color:#10284D!important}
+.admin-workspace #app .primary:hover{background:#1b3c6a!important;border-color:#1b3c6a!important}
+.admin-workspace #app .danger{background:#fff4f2!important;color:#a83428!important;border-color:#efcfc9!important}
+.admin-workspace #app .success{background:#edf8f1!important;color:#256947!important;border-color:#cbe5d5!important}
+.admin-workspace #app .bad{color:#a83428;font-weight:750}
+.admin-workspace #app .muted,.admin-workspace #app .small{color:#646A73}
+.admin-workspace #app .small{font-size:11px;line-height:1.45}
+.admin-workspace #app .card{padding:20px;margin-bottom:16px;background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:0 5px 18px #10284d04}
+.admin-workspace #app h2{margin:0;font-size:21px;font-weight:850;line-height:1.25;letter-spacing:-.025em;color:#10284D}
+.admin-workspace #app h3{font-size:17px;font-weight:800;line-height:1.3;letter-spacing:-.015em;color:#17263d}
+.admin-workspace #app p{line-height:1.5}
+.admin-workspace #app .screen-head,.admin-workspace #app .toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:15px}
+.admin-workspace #app .screen-head>div,.admin-workspace #app .toolbar>div{min-width:0}
+.admin-workspace #app .actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.admin-workspace #app .tablewrap{width:100%;max-width:100%;overflow-x:auto;border:1px solid var(--line);border-radius:13px;background:#fff}
+.admin-workspace #app table{width:100%;min-width:900px;border-collapse:collapse;background:#fff}
+.admin-workspace #app th{padding:11px 10px;text-align:left;background:#f0f4fa;border-bottom:1px solid var(--line);font-size:10px;line-height:1.35;font-weight:800;letter-spacing:.055em;text-transform:uppercase;color:#526174;white-space:nowrap}
+.admin-workspace #app td{padding:12px 10px;border-top:1px solid #e7edf4;vertical-align:top;font-size:12px;line-height:1.45;color:#263c5a}
+.admin-workspace #app td>b,.admin-workspace #app td>strong{font-size:12px;font-weight:800;color:#17263d}
+.admin-workspace #app tbody tr:hover>td{background:#fafcff}
+.admin-workspace #app .badge{display:inline-flex;align-items:center;justify-content:center;min-width:24px;gap:4px;padding:4px 7px;border:0;border-radius:7px;background:#eef3f9;color:#526174;font-size:11px;line-height:1.2;font-weight:800}
+.admin-workspace #app .badge.ok{background:#e8f5ee;color:#256947}
+.admin-workspace #app .badge.bad{background:#fbece8;color:#a83428}
+.admin-workspace #app .badge.wait{background:#fff6d9;color:#7c5c14}
+.admin-workspace #app .badge.today{background:#e4f5fd;color:#09638d}
+.admin-workspace #app .notice{display:block;padding:12px 14px;margin:12px 0;border:1px solid #e8d99b;border-radius:12px;background:#fff8e3;color:#745618;font-size:12px;font-weight:650;line-height:1.5}
+.admin-workspace #app .feedback{display:none;padding:12px 14px;margin-bottom:14px;border-radius:12px;font-size:13px;font-weight:700;line-height:1.5}
+.admin-workspace #app .feedback.show{display:block}
+.admin-workspace #app .feedback.success{background:#e8f5ee;color:#256947}
+.admin-workspace #app .feedback.error{background:#fbece8;color:#a83428}
+.admin-workspace #app .exam-period-toolbar{display:flex;align-items:flex-end;gap:10px 14px;flex-wrap:wrap;margin:14px 0 16px;padding:14px;background:#f5f8fc;border:1px solid #e2eaf4;border-radius:12px}
+.admin-workspace #app .exam-period-toolbar label{display:grid;gap:5px;min-width:0;font-size:11px;font-weight:750;line-height:1.3;color:#526174}
+.admin-workspace #app .exam-period-toolbar input,.admin-workspace #app .exam-period-toolbar select{min-height:34px;padding:7px 10px;border:1px solid #d3dfed;border-radius:9px;background:#fff;color:#17263d;font:600 12px/1.3 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+.admin-workspace #app .exam-period-toolbar .actions{margin-left:auto}
+.admin-workspace #app .exam-pagination{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px;color:#646A73;font-size:12px}
+.admin-workspace #app .exam-pagination .actions{gap:5px}
+.admin-workspace #app .exam-row-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;max-width:300px}
+.admin-workspace #app .exam-actions-menu{min-width:0;font-size:12px}
+.admin-workspace #app .exam-actions-menu>summary{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:34px;padding:8px 11px;border:1px solid #d5dfeb;border-radius:10px;background:#fff;color:#263c5a;font-weight:750;line-height:1.3;cursor:pointer;list-style:none}
+.admin-workspace #app .exam-actions-menu>summary::-webkit-details-marker{display:none}
+.admin-workspace #app .exam-actions-menu>summary:after{content:"▾";color:#646A73;font-size:10px}
+.admin-workspace #app .exam-actions-menu[open]>summary{border-color:#a4bedf;background:#f5f8fd}
+.admin-workspace #app .exam-actions-menu[open]>summary:after{content:"▴"}
+.admin-workspace #app .exam-actions-menu>summary:focus-visible{outline:3px solid #00A7E6;outline-offset:2px}
+.admin-workspace #app .exam-actions-menu>div{display:grid;gap:5px;margin-top:6px;padding:8px;border:1px solid var(--line);border-radius:11px;background:#f8fafd}
+.admin-workspace #app .exam-actions-menu:not([open])>div{display:none}
+.admin-workspace #app .exam-actions-menu>div>button{width:100%;justify-content:flex-start;text-align:left}
+.admin-workspace #app .exam-metrics{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:11px;color:#526174}
+.admin-workspace #app .exam-metrics>span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.admin-workspace #app .exam-stores{max-width:320px;margin-top:6px;color:#646A73;font-size:11px;line-height:1.5}
+.admin-workspace #app .exam-stores summary{display:list-item;width:fit-content;max-width:100%;cursor:pointer;color:#526174;font-weight:650;overflow-wrap:anywhere}
+.admin-workspace #app .exam-stores summary::marker{color:#00A7E6}
+.admin-workspace #app .exam-stores[open] summary{margin-bottom:6px}
+.admin-workspace #app .exam-store-list,.admin-workspace #app .exam-stores p,.admin-workspace #app .exam-stores ul{margin:4px 0;padding-left:0;white-space:normal;overflow-wrap:anywhere}
+.admin-workspace #app .exam-stores li{margin:3px 0 3px 15px}
+.admin-workspace #app .bank-form{display:grid;gap:13px;margin-top:16px}
+.admin-workspace #app .bank-form[hidden]{display:none}
+.admin-workspace #app .bank-form label{display:grid;gap:5px;font-size:12px;font-weight:750;color:#263c5a}
+.admin-workspace #app .bank-form input,.admin-workspace #app .bank-form select,.admin-workspace #app .bank-form textarea{box-sizing:border-box;width:100%;min-height:36px;padding:9px 11px;border:1px solid #d3dfed;border-radius:10px;background:#fff;color:#17263d;font:400 13px/1.45 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+.admin-workspace #app .bank-form textarea{min-height:98px;resize:vertical}
+.admin-workspace #app .bank-form .bank-json{min-height:190px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px}
+.admin-workspace #app .bank-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.admin-workspace #app .bank-version{padding:16px;margin:12px 0;border:1px solid var(--line);border-radius:13px;background:#fff}
+.admin-workspace #app .bank-version h3{margin:0 0 7px;font-size:16px}
+.admin-workspace #app .bank-version p{margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.admin-workspace #app .bank-state{min-height:20px;font-size:12px;line-height:1.5}
+.admin-workspace #app .bank-state.error{color:#a83428}
+.admin-workspace #app .bank-state.success{color:#256947}
+.admin-workspace #app .plaud-confirm{grid-template-columns:22px 1fr;align-items:start}
+.admin-workspace #app .plaud-confirm input,.admin-workspace #app .plaud-recording input{width:18px;min-height:18px;margin:3px 0}
+.admin-workspace #app .bank-form .plaud-recording{display:flex;align-items:flex-start;gap:11px}
+.admin-workspace #app .review-source-quote{padding:12px;margin:10px 0;background:#f3f7fc;border-left:3px solid #00A7E6;border-radius:0 8px 8px 0;white-space:pre-wrap;color:#526174;font-size:12px;line-height:1.6}
+.admin-workspace #app .review-source-time{font-size:11px;color:#646A73}
+.admin-workspace #app .queue-counter{margin-top:5px;font-size:11px;font-weight:750;line-height:1.4;color:#646A73}
+.admin-workspace #app .queue-item{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:15px;margin:12px 0;border:1px solid var(--line);border-radius:12px;background:#f8fafd}
+.admin-workspace #app .queue-preview{max-height:none;overflow:visible;white-space:pre-wrap;overflow-wrap:anywhere;padding:15px;margin-top:12px;border:1px solid var(--line);border-radius:12px;background:#f3f6fa;color:#526174;font-size:12px;line-height:1.6}
+.admin-workspace #app .empty{padding:24px 16px;color:#646A73;font-size:13px;line-height:1.5}
+
+@media(max-width:1000px){.admin-workspace .hero{align-items:flex-start}.admin-workspace .hero p{max-width:660px}.admin-workspace #app .screen-head,.admin-workspace #app .toolbar{align-items:flex-start}.admin-workspace #app .exam-period-toolbar .actions{margin-left:0}}
+@media(max-width:760px){.admin-workspace .topbar-inner{padding:10px 16px;gap:10px}.admin-workspace .platform-app-brand>img{width:170px}.admin-workspace .platform-app-brand{gap:12px}.admin-workspace .platform-product-name{padding-left:12px;font-size:12px;max-width:150px}.admin-workspace .page{padding:18px 14px 28px}.admin-workspace .hero{flex-direction:column;gap:10px;margin-bottom:15px}.admin-workspace .hero h1{font-size:26px}.admin-workspace .hero p{font-size:13px}.admin-workspace .tabs{display:flex;width:100%;gap:3px;padding:4px;margin-bottom:16px}.admin-workspace .tabs .tab{flex:1;min-width:0;padding:9px 8px;font-size:12px}.admin-workspace .op-card,.admin-workspace #app .card{padding:15px;border-radius:15px;margin-bottom:14px}.admin-workspace .op-top h2,.admin-workspace #app h2{font-size:20px}.admin-workspace #app .exam-period-toolbar{padding:12px;gap:10px}.admin-workspace #app .exam-period-toolbar label{flex:1 1 130px}.admin-workspace #app .exam-pagination{align-items:flex-start}.admin-workspace #app .bank-grid{grid-template-columns:1fr}.admin-workspace #app .bank-version{padding:13px}.admin-workspace #app .screen-head>.actions,.admin-workspace #app .toolbar>.actions{width:100%}.admin-workspace #app .queue-item{align-items:flex-start}.admin-workspace #app table{min-width:840px}}
+@media(max-width:420px){.admin-workspace .platform-app-brand>img{width:145px}.admin-workspace .platform-product-name{font-size:11px;max-width:145px}.admin-workspace .platform-product-name small{font-size:9px}.admin-workspace .top-actions .btn{min-height:31px;padding:6px 10px;font-size:11px}.admin-workspace .tabs .tab{font-size:11px;padding:9px 6px}.admin-workspace #app .exam-pagination>.actions{width:100%}}

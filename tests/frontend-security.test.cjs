@@ -321,8 +321,7 @@ test('Exam admin API cannot use a cached session while logout is pending', async
   let requests = 0; env.window.fetch = async () => { requests++; throw Error('Must not fetch'); };
   try {
     session(env);
-    const inline = [...env.window.document.querySelectorAll('script')].find(script => !script.src).textContent;
-    env.window.eval(inline); await tick();
+    env.window.eval(require('./helpers/exam-source.cjs').examCore()); await tick();
     await assert.rejects(env.window.adminApi('admin_home'), /Saída pendente/);
     assert.equal(requests, 0); assert.ok(env.calls.every(call => call.name === 'training_admin_logout'));
   } finally { env.close(); }

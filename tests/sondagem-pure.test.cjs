@@ -3,8 +3,8 @@ const vm=require('node:vm');
 const assert=require('node:assert/strict');
 const test=require('node:test');
 const html=fs.readFileSync(require('node:path').join(__dirname,'../prova.html'),'utf8');
-const inline=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]).join('\n');
-const context={document:{getElementById:()=>null},location:{search:''},URLSearchParams,window:{JorlanAdminSession:{isLocked:()=>true}},localStorage:{getItem:()=>null},sessionStorage:{getItem:()=>null}};
+const inline=require('./helpers/exam-source.cjs').examCore();
+const context={document:{getElementById:()=>null},location:{search:'',pathname:'/prova.html'},URLSearchParams,window:{JorlanAdminSession:{isLocked:()=>true}},localStorage:{getItem:()=>null},sessionStorage:{getItem:()=>null}};
 vm.createContext(context);vm.runInContext(inline,context);
 const questions=Array.from({length:10},(_,i)=>({topic:'Conceito '+i,stem:'Situação prática do treinamento número '+i,option_a:'Primeira',option_b:'Segunda',option_c:'Terceira',option_d:'Quarta',correct_option:'B',explanation:'Justificativa '+i}));
 test('sondagem parser enforces 10 valid hard questions',()=>{

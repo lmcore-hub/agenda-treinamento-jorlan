@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const test=require('node:test');
 const {JSDOM}=require('jsdom');
 const source=fs.readFileSync(require('node:path').join(__dirname,'../prova.html'),'utf8');
-const inline=[...source.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]).join('\n').replace("if(token)candidate();else if(!window.JorlanAdminSession.isLocked())admin();",'');
+const inline=require('./helpers/exam-source.cjs').examCore();
 const questions=Array.from({length:10},(_,i)=>({topic:'Conceito '+i,stem:'Situação prática do treinamento número '+i,option_a:'Primeira',option_b:'Segunda',option_c:'Terceira',option_d:'Quarta',correct_option:'B',explanation:'Justificativa '+i}));
 function setup(){
   const dom=new JSDOM('<div id="app"></div>',{url:'https://example.com/prova.html',runScripts:'outside-only'}),w=dom.window;

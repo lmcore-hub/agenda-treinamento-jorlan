@@ -3,14 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Confirmar presença | Agenda de Treinamento</title>
+  <title>Confirmar presença | Gestão de Treinamentos | LM Core Auto</title>
   <style>
     :root{--bg:#ebe7e2;--card:#fff;--ink:#121314;--muted:#6e727a;--line:#d9d4cc;--soft:#f6f3ef;--shadow:0 10px 32px rgba(0,0,0,.06);--radius:26px;--danger:#b33a2d;--success:#256947}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}.topbar{background:#fff;border-bottom:1px solid #e7e2db}.topbar-inner{max-width:960px;margin:auto;padding:16px 22px;display:flex;align-items:center;gap:18px}.brand{display:flex;align-items:center;gap:18px;text-decoration:none;color:inherit}.brand img{width:178px}.brand-title{padding-left:18px;border-left:2px solid #ddd7cf;font-size:16px;font-weight:850;letter-spacing:.08em;color:#666a72;text-transform:uppercase}.page{max-width:760px;margin:0 auto;padding:34px 22px}.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:28px}h1{margin:0 0 8px;font-size:44px;line-height:.96;letter-spacing:-.055em;font-weight:950}p{margin:0 0 12px;color:var(--muted);line-height:1.5}.details{background:var(--soft);border:1px solid #eee8df;border-radius:20px;padding:16px;margin:18px 0}.details strong{display:block;margin-bottom:4px}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:13px 18px;border-radius:16px;border:1px solid #0a0a0b;background:#0a0a0b;color:#fff;font-size:15px;font-weight:900;cursor:pointer;text-decoration:none}.btn.secondary{background:#fff;color:var(--ink);border-color:var(--line)}.btn.success{background:#f0fbf4;color:var(--success);border-color:#cae7d7}.feedback{display:none;margin-top:16px;border-radius:16px;padding:14px 16px;font-weight:850}.feedback.show{display:block}.feedback.success{background:#e7f5ee;color:var(--success)}.feedback.error{background:#f8e8e6;color:var(--danger)}@media(max-width:720px){.topbar-inner{flex-direction:column;align-items:flex-start}.brand img{width:160px}.brand-title{font-size:13px;padding-left:12px}h1{font-size:36px}.page{padding:24px 14px}.card{padding:22px}.actions .btn{width:100%}}
   </style>
+<meta name="theme-color" content="#10284D">
+<link rel="icon" href="assets/lmcore/favicon.ico" sizes="any"><link rel="icon" href="assets/lmcore/favicon-64.png" type="image/png" sizes="64x64">
+<link rel="stylesheet" href="assets/platform-brand.css?v=20261207-toda-plataforma">
 </head>
-<body>
-  <header class="topbar"><div class="topbar-inner"><a class="brand" href="index.html"><img src="assets/logo-jorlan.png" alt="Grupo Jorlan"><div class="brand-title">Confirmação de presença</div></a></div></header>
+<body class="platform-app">
+  <header class="topbar"><div class="topbar-inner"><a class="platform-app-brand" href="index.html" aria-label="LM Core Auto — Gestão de Treinamentos"><img src="assets/lmcore/logo-horizontal-color.svg" alt="LM Core Auto" width="1499" height="370"><span class="platform-product-name">Gestão de Treinamentos<small>Confirmação de presença</small></span></a></div></header>
   <main class="page"><section class="card" id="app"><h1>Carregando...</h1><p>Estamos buscando sua inscrição.</p></section></main>
+<footer class="platform-powered-by"><span>Plataforma de gestão de treinamentos</span><img src="assets/lmcore/logo-horizontal-color.svg" alt="LM Core Auto" width="1499" height="370"></footer>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="assets/js/config.js"></script>
   <script>

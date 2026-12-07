@@ -61,7 +61,7 @@ async function boot({ templates = [], dispatches: initialDispatches = [], bookin
       if(at>=0)dispatches[at]=row;else dispatches.push(row);
       return row;
     }
-    if (name === 'training_admin_save_course_with_message') return { success: true, course: { id: params.p_course_id || 'created' } };
+    if (name === 'training_admin_save_course_for_client') return { success: true, course: { id: params.p_course_id || 'created' } };
     throw new Error('Unexpected RPC: ' + name);
   } };
   w.eval(fs.readFileSync(path.join(source, 'course-messages.js'), 'utf8'));
@@ -122,8 +122,9 @@ test('course edit saves message and existing course fields atomically with exact
     await new Promise(resolve => setImmediate(resolve));
     const saves = calls.filter(c => c.name.startsWith('training_admin_save'));
     assert.equal(saves.length, 1);
-    assert.equal(saves[0].name, 'training_admin_save_course_with_message');
+    assert.equal(saves[0].name, 'training_admin_save_course_for_client');
     assert.equal(saves[0].params.p_course_id, 'lecom2');
+    assert.equal(saves[0].params.p_client_id, 'jorlan');
     assert.equal(saves[0].params.p_name, name);
     assert.equal(saves[0].params.p_description, 'Descrição original');
     assert.equal(saves[0].params.p_whatsapp_template, 'Olá {nome}, {curso}, {data} {horario}: {link_reuniao}');

@@ -23,6 +23,28 @@
     const path=String(item.logo_path||'');
     return /^assets\/clientes\/[a-zA-Z0-9_./-]+\.(png|svg|webp)$/.test(path)?`<span class="client-logo"><img src="${esc(path)}" alt="${esc(item.name)}"></span>`:'';
   }
+  function clientInitials(item){return String(item.name||'Cliente').trim().split(/\s+/).slice(0,2).map(word=>word[0]||'').join('').toUpperCase();}
+  function slotClientMark(item){
+    if(!item)return '';
+    const logo=clientLogo(item);
+    return `<span class="slot-client-mark" aria-label="Cliente: ${esc(item.name)}">${logo||`<span class="client-initials" title="${esc(item.name)}">${esc(clientInitials(item))}</span>`}</span>`;
+  }
+  function renderBookingBrand(owner,chosen){
+    const brand=document.getElementById('registrationClientBrand');if(!brand)return;
+    if(!owner){brand.innerHTML='<span>Inscrição no treinamento</span>';return;}
+    brand.setAttribute('aria-label','Cliente do treinamento: '+owner.name);
+    brand.href=`agendamento.html?client=${encodeURIComponent(owner.slug||owner.id)}&course=${encodeURIComponent(chosen.course_id)}`;
+    brand.innerHTML=clientLogo(owner)||`<span class="client-initials" aria-hidden="true">${esc(clientInitials(owner))}</span><span>${esc(owner.name)}</span>`;
+    document.title=`Confirmar inscrição | ${owner.name}`;
+  }
+  function adaptClientFields(form,owner){
+    if(!owner||owner.slug==='grupo-jorlan')return;
+    for(const [name,placeholder,max] of [['store','Nome da unidade ou loja',160],['city','Cidade',120],['role','Cargo do participante',120]]){
+      const select=form.querySelector(`select[name="${name}"]`);if(!select)continue;
+      const input=document.createElement('input');input.name=name;input.required=select.required;input.maxLength=max;input.placeholder=placeholder;select.replaceWith(input);
+    }
+    const manager=form.querySelector('[name="manager_role"]');if(manager){manager.required=false;manager.closest('label').hidden=true;}
+  }
   function clientCard(item,link=true){
     const courses=(item.courses||[]).filter(c=>c.is_active!==false);
     const target=`agendamento.html?client=${encodeURIComponent(item.slug||item.id)}`;
@@ -43,7 +65,7 @@
   function renderSlotCard(slot,owner){
     const p=dateParts(slot.slot_date),slotId=slot.id||slot.slot_id;
     const href=`inscricao.html?slot=${encodeURIComponent(slotId)}&date=${encodeURIComponent(slot.slot_date)}&time=${encodeURIComponent(slot.slot_time)}&course=${encodeURIComponent(slot.course_id||'')}&client=${encodeURIComponent(owner?.slug||owner?.id||'')}`;
-    return `<div class="calendar-card public-slot-card" data-slot-card="${esc(slotId)}"><a class="calendar-card-main" href="${href}" aria-label="Selecionar ${esc(slot.course_name||'curso')} em ${esc(formatFullDate(slot.slot_date))} às ${esc(slot.slot_time)}"><div class="calendar-day"><span class="weekday">${esc(p.weekday)}</span><strong>${esc(p.day)}</strong><span class="month">${esc(p.month)}</span></div><div class="calendar-info"><h3>${esc(slot.course_name||'Treinamento')}</h3><p><strong>${esc(formatFullDate(slot.slot_date))} às ${esc(slot.slot_time)}</strong><br>${esc(slot.occupied)} de ${esc(slot.capacity)} vagas preenchidas.</p></div><div class="calendar-status">${slotStatus(slot)}</div></a><div class="calendar-card-actions"><button type="button" class="btn ghost small" data-view-participants="${esc(slotId)}" data-course-name="${esc(slot.course_name||'Treinamento')}" data-slot-date="${esc(slot.slot_date)}" data-slot-time="${esc(slot.slot_time)}">Ver inscritos</button></div></div>`;
+    return `<div class="calendar-card public-slot-card" data-slot-card="${esc(slotId)}"><a class="calendar-card-main" href="${href}" aria-label="Selecionar ${esc(slot.course_name||'curso')} em ${esc(formatFullDate(slot.slot_date))} às ${esc(slot.slot_time)}"><div class="slot-date-stack"><div class="calendar-day"><span class="weekday">${esc(p.weekday)}</span><strong>${esc(p.day)}</strong><span class="month">${esc(p.month)}</span></div>${slotClientMark(owner)}</div><div class="calendar-info"><h3>${esc(slot.course_name||'Treinamento')}</h3><p><strong>${esc(formatFullDate(slot.slot_date))} às ${esc(slot.slot_time)}</strong><br>${esc(slot.occupied)} de ${esc(slot.capacity)} vagas preenchidas.</p></div><div class="calendar-status">${slotStatus(slot)}</div></a><div class="calendar-card-actions"><button type="button" class="btn ghost small" data-view-participants="${esc(slotId)}" data-course-name="${esc(slot.course_name||'Treinamento')}" data-slot-date="${esc(slot.slot_date)}" data-slot-time="${esc(slot.slot_time)}">Ver inscritos</button></div></div>`;
   }
   function courseMatches(course,id){return String(course.id)===String(id)||(course.alias_course_ids||[]).some(alias=>String(alias)===String(id));}
   function renderAgendaCatalog(){
@@ -79,8 +101,12 @@
   const duplicateMessage='Usuário já agendado para este curso.';
   function bookingMessage(value){const text=String(value||'');return text.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().includes('usuario ja agendado')?duplicateMessage:text;}
   async function setupBooking(){const form=document.getElementById('bookingForm');const summary=document.getElementById('selectedSlot');if(!form||!client())return;const params=new URLSearchParams(location.search);const slotId=selectedSlotId();const slotDate=params.get('date');const slotTime=params.get('time');let chosen=null;try{const data=await loadSlots();chosen=data.find(s=>String(s.id||s.slot_id)===String(slotId))||data.find(s=>s.slot_date===slotDate&&s.slot_time===slotTime&&(!params.get('course')||String(s.course_id)===params.get('course')))||null;}catch(_){chosen=null;}
+    let owner=null;
+    if(chosen){try{await loadCatalog();owner=catalog.clients.find(item=>(item.courses||[]).some(course=>courseMatches(course,chosen.course_id)))||null;}catch(_){/* Keep booking available if the optional client catalog cannot load. */}}
+    renderBookingBrand(owner,chosen);
     if(summary){if(chosen)summary.innerHTML=`<span class="kicker">Curso selecionado</span><strong>${esc(chosen.course_name||'Treinamento')}</strong><p class="muted">${esc(formatFullDate(chosen.slot_date))} • ${esc(chosen.slot_time)}</p>`;else summary.innerHTML='<div class="empty">Nenhuma turma válida foi selecionada.</div>';}
     const old=form.cloneNode(true);form.parentNode.replaceChild(old,form);const newForm=old;
+    adaptClientFields(newForm,owner);
     const storeSelect=newForm.querySelector('select[name="store"]');const citySelect=newForm.querySelector('select[name="city"]');if(storeSelect&&citySelect){const sync=()=>{const opt=storeSelect.options[storeSelect.selectedIndex];if(opt&&opt.dataset.city)citySelect.value=opt.dataset.city;};storeSelect.addEventListener('change',sync);sync();}
     newForm.querySelectorAll('input[type="tel"]').forEach(input=>input.addEventListener('input',()=>{const d=String(input.value||'').replace(/\D/g,'').slice(0,11);input.value=d.length<=2?d:d.length<=7?`(${d.slice(0,2)}) ${d.slice(2)}`:`(${d.slice(0,2)}) ${d.slice(2,7)}-${d.slice(7)}`;}));
     newForm.addEventListener('submit',async ev=>{ev.preventDefault();const alert=document.getElementById('bookingAlert');if(alert){alert.className='alert';alert.innerHTML='';}const submit=newForm.querySelector('button[type="submit"]');submit.disabled=true;submit.textContent='Confirmando...';const fd=new FormData(newForm);try{const result=await rpc('training_create_booking_by_slot',{p_slot_id:chosen?.id||chosen?.slot_id||slotId,p_name:String(fd.get('name')||'').trim(),p_email:String(fd.get('email')||'').trim(),p_phone:String(fd.get('phone')||'').trim(),p_role:String(fd.get('role')||'').trim(),p_store:String(fd.get('store')||'').trim(),p_city:String(fd.get('city')||'').trim()});const res=Array.isArray(result)?result[0]:result;if(res&&res.success){if(alert){alert.className='alert show success';alert.innerHTML=`<strong>Inscrição confirmada.</strong><br>${esc(res.course_name||'Treinamento')} • ${esc(formatShortDate(res.slot_date))} às ${esc(res.slot_time)}.`;}newForm.reset();}else{if(alert){alert.className='alert show warning';alert.innerHTML=esc(bookingMessage(res?.message)||'Não foi possível confirmar a inscrição.');}}}catch(e){if(alert){const message=bookingMessage(e.message);alert.className='alert show '+(message===duplicateMessage?'warning':'danger');alert.textContent=message===duplicateMessage?message:'Erro ao salvar inscrição: '+message;}}finally{submit.disabled=false;submit.textContent='Confirmar inscrição';}});

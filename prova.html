@@ -42,7 +42,7 @@ async function sondagemApi(name,opt={}){
   const response=await fetch(SONDAGEM_API_BASE+'?api='+name,{...opt,headers:{'Content-Type':'application/json',...(opt.headers||{}),'x-admin-token':t}});
   const data=await response.json().catch(()=>({}));
   if(window.JorlanAdminSession.isLocked())throw new Error('Sessão encerrando.');
-  if(!response.ok)throw new Error(data.error||data.message||'Não foi possível concluir a operação.');
+  if(!response.ok){const error=new Error(data.error||data.message||'Não foi possível concluir a operação.');error.code=data.code;error.actionUrl=data.action_url;throw error;}
   return data;
 }
 function fmtDateBR(date){const[y,m,d]=String(date||'').slice(0,10).split('-');return d&&m&&y?`${d}/${m}/${y}`:String(date||'')}
@@ -176,6 +176,12 @@ function brasiliaInput(value){if(!value)return'';const date=new Date(value);if(N
 function inputBrasiliaIso(value){if(!value)return null;if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value))throw new Error('Informe uma data e um horário de início válidos.');const date=new Date(value+':00-03:00');if(Number.isNaN(date.getTime()))throw new Error('Informe uma data e um horário de início válidos.');return date.toISOString()}
 function currentPlaudSlot(){return(banksInfo.slots||[]).find(s=>String(s.id)===String(plaudFlow.slotId))}
 function plaudStatus(message,error=false){const box=$('plaudStatus');if(box){box.textContent=message;box.className='bank-state '+(error?'error':'success')}}
+function plaudError(error){
+  plaudStatus(error.message,true);
+  const actions={'https://platform.openai.com/settings/organization/billing/':'Abrir cobrança da API OpenAI','https://platform.openai.com/settings/organization/limits':'Consultar limites da API OpenAI'};
+  const label=actions[error.actionUrl],box=$('plaudStatus');
+  if(label&&box){const link=document.createElement('a');link.href=error.actionUrl;link.textContent=label;link.target='_blank';link.rel='noopener noreferrer';link.className='btn';box.append(document.createElement('br'),link)}
+}
 async function openPlaudSondagem(slotId=''){
   try{
     banksInfo=await adminApi('admin_sondagem_banks');
@@ -252,7 +258,7 @@ async function generatePlaudDraft(){
     const payload={course_id:course.id,slot_id:slot.id,title:draft.title,concept:draft.concept,source_ref:draft.source_ref,questions};
     renderSondagemBanks();$('bankCourse').value=course.id;renderBankSlots();$('bankSlot').value=slot.id;$('bankTitle').value=draft.title;$('bankConcept').value=draft.concept;$('bankSource').value=draft.source_ref;$('bankJson').value=JSON.stringify({questions},null,2);
     showSondagemReview(payload,course,draft.draft_id);
-  }catch(e){plaudStatus(e.message,true);if(document.body.contains(button)){button.textContent='Gerar 10 questões para revisão';updatePlaudGenerateButton()}}
+  }catch(e){plaudError(e);if(document.body.contains(button)){button.textContent='Gerar 10 questões para revisão';updatePlaudGenerateButton()}}
 }
 async function loadHome(){[batches,examSlots]=await Promise.all([adminApi('admin_batches'),adminApi('admin_exam_slots')]);renderHome()}
 function renderHome(){app.innerHTML=`<div id='feedback' class='feedback'></div><section class='card'><div class='toolbar'><div><h2 style='margin:0'>Turmas com inscritos</h2><p class='muted' style='margin:4px 0 0'>Gerar/atualizar inclui todos os inscritos ativos. A mesma turma nunca cria uma segunda prova.</p></div><div class='actions'><button id='newPlaudSondagem' class='primary'>Criar sondagem pelo Plaud</button><button id='manageSondagens' class='btn'>Sondagens por curso</button><button id='refresh' class='btn'>Atualizar</button></div></div><div class='tablewrap'><table><thead><tr><th>Turma</th><th>Curso</th><th>Inscritos</th><th>Confirmados</th><th>Pendentes</th><th>Faltas</th><th>Ações</th></tr></thead><tbody>${examSlots.map(s=>`<tr><td><b>${fmtDateBR(s.slot_date)} ${esc(s.slot_time)}</b>${s.slot_date===todayISO()?` <span class='badge today'>Hoje</span>`:''}<br><span class='small'>${esc(s.stores||'')}</span></td><td>${esc(s.course_name)}</td><td>${s.total}</td><td><span class='badge ok'>${s.confirmed_count}</span></td><td><span class='badge wait'>${s.pending_count}</span></td><td><span class='badge bad'>${s.absent_count||0}</span></td><td><div class='actions'><button data-slot-view='${s.id}'>Ver inscritos</button><button data-slot-plaud='${s.id}'>Sondagem pelo Plaud</button><button class='primary' data-slot-generate='${s.id}'>Gerar / atualizar avaliação</button></div></td></tr>`).join('')||`<tr><td colspan='7'>Nenhuma turma.</td></tr>`}</tbody></table></div></section><section class='card'><div class='screen-head'><div><h2 style='margin:0'>Provas geradas</h2><p class='muted' style='margin:4px 0 0'>“Enviar confirmados” apenas prepara a fila. O prazo de 15 minutos começa individualmente quando você abrir o WhatsApp de cada participante.</p></div></div><div class='tablewrap'><table><thead><tr><th>Prova</th><th>Data</th><th>Duração</th><th>Envio</th><th>Ações</th></tr></thead><tbody>${batches.map(b=>`<tr><td><b>${esc(b.title)}</b><br><span class='small'>${b.slot_id?'Prova oficial da turma':'Histórico'}</span></td><td>${fmtDateBR(b.training_date)}</td><td>${b.duration_minutes} min</td><td>${fmtDateTime(b.whatsapp_sent_at)}</td><td><div class='actions'><button data-results='${b.id}'>Resultados</button><button class='success' data-send-batch='${b.id}'>Enviar confirmados</button><button class='danger' data-delete='${b.id}'>Excluir</button></div></td></tr>`).join('')||`<tr><td colspan='5'>Nenhuma prova gerada.</td></tr>`}</tbody></table></div></section>`;bindHome()}

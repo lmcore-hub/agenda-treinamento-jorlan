@@ -84,3 +84,12 @@ test('Plaud service respects administrative logout guard before and after reques
   await assert.rejects(w.sondagemApi('admin_status'),/Sessão encerrando/);assert.equal(calls,1);
   dom.window.close();
 });
+test('credit error preserves the selected Plaud source and shows only the trusted billing action',async()=>{
+ const{dom,w}=setup();const calls=plaudMock(w);await w.openPlaudSondagem('slot-a');const doc=w.document;
+ const recording=doc.querySelector('input[value="rec-a"]');recording.checked=true;recording.dispatchEvent(new w.Event('change'));doc.getElementById('plaudConfirmSource').checked=true;doc.getElementById('plaudConfirmSource').dispatchEvent(new w.Event('change'));
+ const fetch=w.fetch;w.fetch=async(url,opt)=>new URL(url).searchParams.get('api')==='admin_generate'?{ok:false,status:402,json:async()=>({error:'A conta da API OpenAI está sem créditos.',code:'credit_balance_exhausted',action_url:'https://platform.openai.com/settings/organization/billing/'})}:fetch(url,opt);
+ await w.generatePlaudDraft();const box=doc.getElementById('plaudStatus');assert.match(box.textContent,/sem créditos/);assert.equal(box.querySelector('a').href,'https://platform.openai.com/settings/organization/billing/');assert.equal(box.querySelector('a').rel,'noopener noreferrer');assert.equal(doc.querySelector('input[value="rec-a"]').checked,true);assert.equal(doc.getElementById('plaudConfirmSource').checked,true);assert.equal(doc.getElementById('plaudSlot').value,'slot-a');assert.equal(calls.filter(c=>c.action==='admin_approve').length,0);dom.window.close();
+});
+test('provider error details cannot inject links or markup into the Plaud message',()=>{
+ const{dom,w}=setup();w.renderPlaudSondagem();const e=new Error('<img src=x onerror=alert(1)>');e.actionUrl='javascript:alert(1)';w.plaudError(e);const box=w.document.getElementById('plaudStatus');assert.equal(box.querySelector('img'),null);assert.equal(box.querySelector('a'),null);assert.equal(box.textContent,e.message);dom.window.close();
+});

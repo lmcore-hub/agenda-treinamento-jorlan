@@ -5,7 +5,7 @@ Deno.env.set("SUPABASE_URL","https://local-test.invalid");Deno.env.set("SUPABASE
 Deno.env.set("PLAUD_TOKEN_ENCRYPTION_KEY",btoa("0123456789abcdef0123456789abcdef"));Deno.env.set("OPENAI_API_KEY","dummy-openai-key");
 const serve=Deno.serve;(Deno as any).serve=()=>({});
 const source=await Deno.readTextFile(new URL("./index.ts",import.meta.url));
-const api=await import("data:application/typescript,"+encodeURIComponent(source+"\nexport {handler,seal,unseal,hash,connect,safeEndpoint,parseMcp,mcpReply,recording,localStart,readTranscript,listRecordings,validateDraft,generateQuestions,generate,approve,callback,getSetting,settingCache,configure};"));
+const api=await import("data:application/typescript,"+encodeURIComponent(source+"\nexport {handler,seal,unseal,hash,connect,safeEndpoint,parseMcp,mcpReply,recording,localStart,readTranscript,listRecordings,validateDraft,generateQuestions,generate,approve,callback,getSetting,settingCache,configure,openAIError};"));
 (Deno as any).serve=serve;
 const fetchOriginal=globalThis.fetch;
 type Call={url:URL,body:any,method:string,headers:Headers};
@@ -74,3 +74,24 @@ Deno.test("Partial Vault configuration is protected against replacement",async()
 Deno.test("Configuration rejects invalid keys and oversized body without sending credentials",async()=>{const calls=mock(()=>{throw new Error("No network expected")});await reject(()=>api.configure({is_super_admin:true},configRequest({OPENAI_API_KEY:"invalid",PLAUD_TOKEN_ENCRYPTION_KEY:configPlaud})),"chave da API inválido");await reject(()=>api.configure({is_super_admin:true},configRequest({OPENAI_API_KEY:configKey,PLAUD_TOKEN_ENCRYPTION_KEY:"short"})),"32 bytes");await reject(()=>api.configure({is_super_admin:true},configRequest({padding:"x".repeat(9000)})),"tamanho permitido");eq(calls.length,0)});
 Deno.test("Status exposes configuration flags and never plaintext settings",async()=>{mock(c=>{if(c.url.pathname.endsWith("training_admin_sessions"))return[{user_id:"admin",training_admin_users:{id:"admin",is_active:true,is_super_admin:false}}];if(c.url.pathname.endsWith("training_sondagem_connections"))return[];throw new Error(c.url.pathname)});const r=await api.handler(new Request("https://local-test.invalid?api=admin_status",{headers:{"x-admin-token":"test"}}));eq(r.status,200);const text=await r.text();assert(!text.includes("dummy-openai-key"));assert(!text.includes(configPlaud));eq(JSON.parse(text).ai_configured,true);eq(JSON.parse(text).configured,true)});
 Deno.test("Cleanup",()=>{globalThis.fetch=fetchOriginal});
+Deno.test('exhausted prepaid credits give billing action and never suggest waiting',()=>{
+ const err=api.openAIError(new Response('{}',{status:429}),{error:{code:'credit_balance_exhausted',type:'insufficient_quota',message:'Raw private provider detail'}});
+ eq(err.status,402);eq(err.details.code,'credit_balance_exhausted');eq(err.details.retryable,false);assert(err.message.includes('sem créditos'));assert(!err.message.includes('Aguarde'));eq(err.details.action_url,'https://platform.openai.com/settings/organization/billing/');assert(!err.message.includes('Raw private'));
+});
+Deno.test('specific spend and usage limits take precedence over insufficient quota',()=>{
+ for(const code of['organization_spend_limit_exceeded','project_spend_limit_exceeded','api_key_spend_limit_exceeded','organization_usage_limit_exceeded']){
+  const err=api.openAIError(new Response('{}',{status:429}),{error:{code,type:'insufficient_quota'}});eq(err.details.code,code);eq(err.details.retryable,false);assert(!err.message.includes('sem créditos'));assert(err.details.action_url.endsWith('/limits'));
+ }
+ const unknown=api.openAIError(new Response('{}',{status:429}),{error:{type:'insufficient_quota'}});eq(unknown.details.code,'insufficient_quota');eq(unknown.details.retryable,false);
+});
+Deno.test('temporary token limits and oversized single requests require distinct actions',()=>{
+ const response=new Response('{}',{status:429,headers:{'retry-after':'12.5'}});
+ const temporary=api.openAIError(response,{error:{code:'rate_limit_exceeded',message:'Tokens per min (TPM)'}});eq(temporary.details.code,'tokens_per_minute_exceeded');eq(temporary.details.retry_after_seconds,13);eq(temporary.details.retryable,true);
+ const oversized=api.openAIError(response,{error:{code:'rate_limit_exceeded',message:'Request too large for tokens per min'}});eq(oversized.details.code,'request_too_large');eq(oversized.details.retryable,false);assert(!oversized.message.includes('Aguarde'));
+ const unknown=api.openAIError(response,{error:{code:'unknown'}});eq(unknown.details.retryable,false);eq(unknown.details.code,'openai_limit_unidentified');
+});
+Deno.test('failed generation performs one API request without saving or automatic retries',async()=>{
+ const calls=mock(()=>new Response(JSON.stringify({error:{code:'credit_balance_exhausted',type:'insufficient_quota'}}),{status:429}));
+ let caught:any;try{await api.generateQuestions(slot,{id:'r'},transcript,{questions:[],concepts:[]})}catch(e){caught=e}
+ eq(caught.details.code,'credit_balance_exhausted');eq(calls.length,1);eq(calls[0].url.hostname,'api.openai.com');
+});

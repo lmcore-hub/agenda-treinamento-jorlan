@@ -45,12 +45,13 @@
     const href=`inscricao.html?slot=${encodeURIComponent(slotId)}&date=${encodeURIComponent(slot.slot_date)}&time=${encodeURIComponent(slot.slot_time)}&course=${encodeURIComponent(slot.course_id||'')}&client=${encodeURIComponent(owner?.slug||owner?.id||'')}`;
     return `<div class="calendar-card public-slot-card" data-slot-card="${esc(slotId)}"><a class="calendar-card-main" href="${href}" aria-label="Selecionar ${esc(slot.course_name||'curso')} em ${esc(formatFullDate(slot.slot_date))} às ${esc(slot.slot_time)}"><div class="calendar-day"><span class="weekday">${esc(p.weekday)}</span><strong>${esc(p.day)}</strong><span class="month">${esc(p.month)}</span></div><div class="calendar-info"><h3>${esc(slot.course_name||'Treinamento')}</h3><p><strong>${esc(formatFullDate(slot.slot_date))} às ${esc(slot.slot_time)}</strong><br>${esc(slot.occupied)} de ${esc(slot.capacity)} vagas preenchidas.</p></div><div class="calendar-status">${slotStatus(slot)}</div></a><div class="calendar-card-actions"><button type="button" class="btn ghost small" data-view-participants="${esc(slotId)}" data-course-name="${esc(slot.course_name||'Treinamento')}" data-slot-date="${esc(slot.slot_date)}" data-slot-time="${esc(slot.slot_time)}">Ver inscritos</button></div></div>`;
   }
+  function courseMatches(course,id){return String(course.id)===String(id)||(course.alias_course_ids||[]).some(alias=>String(alias)===String(id));}
   function renderAgendaCatalog(){
     const root=document.getElementById('publicSlots');if(!root)return;
     const params=new URLSearchParams(location.search),courseId=params.get('course')||'',clientId=params.get('client')||'';
     let owner=catalog.clients.find(c=>String(c.id)===clientId||c.slug===clientId);
-    if(!owner&&courseId&&!clientId)owner=catalog.clients.find(c=>(c.courses||[]).some(course=>String(course.id)===courseId));
-    const course=owner&&(owner.courses||[]).find(c=>String(c.id)===courseId&&c.is_active!==false);
+    if(!owner&&courseId&&!clientId)owner=catalog.clients.find(c=>(c.courses||[]).some(course=>courseMatches(course,courseId)));
+    const course=owner&&(owner.courses||[]).find(c=>courseMatches(c,courseId)&&c.is_active!==false);
     let crumb='<nav class="catalog-breadcrumbs" aria-label="Localização na agenda"><button type="button" data-catalog-home>Clientes</button>';
     if(owner)crumb+=`<span aria-hidden="true">›</span><button type="button" data-select-client="${esc(owner.id)}">${esc(owner.name)}</button>`;
     if(course)crumb+=`<span aria-hidden="true">›</span><span aria-current="page">${esc(course.name)}</span>`;

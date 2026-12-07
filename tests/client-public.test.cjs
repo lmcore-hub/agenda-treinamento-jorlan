@@ -71,3 +71,13 @@ for(const transport of['rpc','result'])test('duplicate '+transport+' is a clean 
   assert.equal(e.calls.find(c=>c.name==='training_create_booking_by_slot').params.p_slot_id,'slot-b');
  }finally{e.dom.window.close()}
 });
+
+
+test('archived duplicate course links resolve to the kept course and preserve slot links',async()=>{
+ const grouped=structuredClone(catalog);grouped.clients[0].courses=grouped.clients[0].courses.filter(c=>c.id==='course-a');grouped.clients[0].courses[0].alias_course_ids=['archived-duplicate'];
+ const e=await boot('agendamento.html','?course=archived-duplicate',async(name)=>({data:name==='training_get_client_catalog'?grouped:slots}));try{
+  assert.ok(e.doc.querySelector('[data-slot-card="slot-a"]'));assert.equal(e.doc.querySelector('[data-slot-card="slot-c"]'),null);
+  assert.match(e.doc.querySelector('.catalog-selection-head').textContent,/Grupo Jorlan/);
+  assert.equal(new URL(e.doc.querySelector('.calendar-card-main').href).searchParams.get('slot'),'slot-a');
+ }finally{e.dom.window.close()}
+});

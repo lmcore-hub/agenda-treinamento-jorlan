@@ -44,6 +44,7 @@ function plaudMock(w){
   w.fetch=async(url,opt={})=>{
     const action=new URL(url).searchParams.get('api');const body=opt.body?JSON.parse(opt.body):null;calls.push({action,body});let result;
     if(action==='admin_sondagem_banks')result=plaudBankData;
+    else if(action==='admin_drafts')result={drafts:[]};
     else if(action==='admin_status')result={connected:true,account:{name:'Conta Plaud'}};
     else if(action==='admin_recordings')result={slot:{id:'slot-a',scheduled_start_at:'2026-12-07T18:00:00Z',actual_start_at:actual},recordings:[{id:'rec-a',title:'Treinamento LECOM',start_at:'2026-12-07T18:05:00Z',duration_seconds:3600,transcript_available:true,suggested:true},{id:'rec-b',title:'Sem transcrição',start_at:'2026-12-07T17:55:00Z',transcript_available:false}]};
     else if(action==='admin_save_slot_source'){actual=body.actual_started_at;result={ok:true}}
@@ -92,4 +93,37 @@ test('credit error preserves the selected Plaud source and shows only the truste
 });
 test('provider error details cannot inject links or markup into the Plaud message',()=>{
  const{dom,w}=setup();w.renderPlaudSondagem();const e=new Error('<img src=x onerror=alert(1)>');e.actionUrl='javascript:alert(1)';w.plaudError(e);const box=w.document.getElementById('plaudStatus');assert.equal(box.querySelector('img'),null);assert.equal(box.querySelector('a'),null);assert.equal(box.textContent,e.message);dom.window.close();
+});
+const proofQuestions=questions.map((q,i)=>({...q,source_quote:'Trecho literal da transcrição sobre o conceito '+i+' <img src=x onerror=alert(1)>',source_time:'00:'+String(i).padStart(2,'0')}));
+test('review displays immutable provenance as safe text and approval preserves both source fields',async()=>{
+ const{dom,w}=setup(),calls=plaudMock(w);const doc=w.document;w.renderSondagemBanks();doc.getElementById('bankCourse').value='a';w.renderBankSlots();doc.getElementById('bankSlot').value='slot-a';
+ const payload={course_id:'a',slot_id:'slot-a',title:'Sondagem preservada',concept:'Conceitos ensinados',source_ref:'Plaud salvo',questions:w.parseSondagemQuestions(JSON.stringify(proofQuestions))};
+ w.showSondagemReview(payload,{id:'a',name:'LECOM',slug:'lecom-a'},'draft-saved');
+ assert.equal(doc.querySelectorAll('.review-source-quote').length,10);assert.equal(doc.querySelector('.review-source-quote').textContent,proofQuestions[0].source_quote);assert.equal(doc.querySelector('.review-source-time').textContent,'00:00');assert.equal(doc.querySelector('#bankReview img'),null);assert.equal(doc.querySelector('.review-source-quote input,.review-source-quote textarea'),null);
+ doc.getElementById('reviewStem0').value='Enunciado revisado sem perder a referência original da transcrição.';doc.getElementById('bankApprove').click();await new Promise(resolve=>setTimeout(resolve,0));
+ const approval=calls.find(c=>c.action==='admin_approve');assert.equal(approval.body.questions[0].source_quote,proofQuestions[0].source_quote);assert.equal(approval.body.questions[0].source_time,'00:00');assert.equal(approval.body.draft_id,'draft-saved');
+ assert.match(doc.getElementById('bankStatus').textContent,/curso LECOM.*07\/12\/2026 às 15:00.*reutilizada/s);assert.equal(doc.getElementById('bankGenerateApproved').textContent,'Gerar avaliação desta turma');assert.equal(calls.filter(c=>c.action==='admin_create_present_batch').length,0);dom.window.close();
+});
+test('saved draft resumes its own course and slot with all source proofs without invoking AI again',async()=>{
+ const{dom,w}=setup(),calls=plaudMock(w),readCalls=[],originalFetch=w.fetch;
+ const draft={id:'draft-saved',course_id:'a',slot_id:'slot-a',title:'Sondagem já preparada',concept:'Conceitos salvos',source_ref:'Plaud origem salva',questions:proofQuestions,status:'draft',created_at:'2026-12-07T19:00:00Z',recording:{id:'recording-saved'}};
+ w.fetch=async(url,opt)=>{const u=new URL(url),action=u.searchParams.get('api');if(action==='admin_drafts'){readCalls.push({action,slot:u.searchParams.get('slot_id')});return{ok:true,json:async()=>({drafts:[{...draft,questions:undefined,question_count:10}]})}}if(action==='admin_draft'){readCalls.push({action,id:u.searchParams.get('draft_id')});return{ok:true,json:async()=>({draft})}}return originalFetch(url,opt)};
+ await w.openPlaudSondagem('slot-a');const doc=w.document;assert.ok(doc.querySelector('[data-resume-draft="draft-saved"]'));assert.equal(readCalls[0].slot,'slot-a');
+ await w.resumeSavedPlaudDraft('draft-saved',doc.querySelector('[data-resume-draft]'));
+ assert.equal(doc.getElementById('bankCourse').value,'a');assert.equal(doc.getElementById('bankSlot').value,'slot-a');assert.equal(doc.querySelectorAll('#bankReview article').length,10);assert.equal(doc.querySelector('.review-source-quote').textContent,proofQuestions[0].source_quote);assert.equal(calls.filter(c=>c.action==='admin_generate').length,0);
+ doc.getElementById('bankApprove').click();await new Promise(resolve=>setTimeout(resolve,0));const approval=calls.find(c=>c.action==='admin_approve');assert.equal(approval.body.draft_id,'draft-saved');assert.equal(approval.body.reviewed,true);assert.equal(approval.body.questions[4].source_time,proofQuestions[4].source_time);assert.equal(calls.filter(c=>c.action==='admin_create_sondagem_bank').length,0);dom.window.close();
+});
+test('saved draft list refilters when the selected training slot changes',async()=>{
+ const{dom,w}=setup(),calls=plaudMock(w),originalFetch=w.fetch,requests=[];
+ const second={id:'slot-b',course_id:'a',course_name:'LECOM',slot_date:'2026-12-08',slot_time:'16:30'};
+ const drafts=[{id:'draft-a',course_id:'a',slot_id:'slot-a',title:'Primeiro dia',question_count:10,status:'draft'},{id:'draft-b',course_id:'a',slot_id:'slot-b',title:'Segundo dia',question_count:10,status:'draft'}];
+ w.fetch=async(url,opt)=>{const u=new URL(url),action=u.searchParams.get('api');if(action==='admin_sondagem_banks')return{ok:true,json:async()=>({...plaudBankData,slots:[...plaudBankData.slots,second]})};if(action==='admin_drafts'){requests.push(u.searchParams.get('slot_id'));return{ok:true,json:async()=>({drafts})}}return originalFetch(url,opt)};
+ await w.openPlaudSondagem('slot-a');const doc=w.document;assert.match(doc.getElementById('plaudDrafts').textContent,/Primeiro dia/);assert.doesNotMatch(doc.getElementById('plaudDrafts').textContent,/Segundo dia/);
+ doc.getElementById('plaudSlot').value='slot-b';doc.getElementById('plaudSlot').dispatchEvent(new w.Event('change'));await new Promise(resolve=>setTimeout(resolve,0));
+ assert.equal(requests.at(-1),'slot-b');assert.match(doc.getElementById('plaudDrafts').textContent,/Segundo dia.*08\/12\/2026 às 16:30/s);assert.doesNotMatch(doc.getElementById('plaudDrafts').textContent,/Primeiro dia/);assert.equal(calls.filter(c=>c.action==='admin_generate').length,0);dom.window.close();
+});
+test('unavailable or mismatched saved draft is rejected without generating or approving anything',async()=>{
+ const{dom,w}=setup(),calls=plaudMock(w),originalFetch=w.fetch;
+ w.fetch=async(url,opt)=>{const action=new URL(url).searchParams.get('api');if(action==='admin_drafts')return{ok:true,json:async()=>({drafts:[]})};if(action==='admin_draft')return{ok:true,json:async()=>({draft:{id:'other-id',slot_id:'slot-b',course_id:'b',status:'draft',questions:proofQuestions}})};return originalFetch(url,opt)};
+ await w.openPlaudSondagem('slot-a');await w.resumeSavedPlaudDraft('requested-id');assert.match(w.document.getElementById('plaudDraftStatus').textContent,/não está disponível/);assert.equal(w.document.getElementById('bankReview'),null);assert.equal(calls.filter(c=>['admin_generate','admin_approve'].includes(c.action)).length,0);dom.window.close();
 });

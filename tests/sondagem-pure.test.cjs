@@ -22,3 +22,10 @@ test('existing exam message remains exact, new sondagem identifies its own cours
   const newMsg=context.examMsg(name,link,{is_sondagem:true,title:'Sondagem LECOM',duration_minutes:25});
   assert.match(newMsg,/Sondagem LECOM/);assert.match(newMsg,/referência é de 25 minutos/);assert.match(newMsg,/10 questões/);assert.doesNotMatch(newMsg,/O Raio-X da Negociação/);
 });
+test('parser retains literal transcript quote and time through normalization',()=>{
+  const proof='  Trecho literal que deve permanecer exatamente como recebido.\nSegunda linha.  ',time='00:13:27';
+  const enriched=questions.map(q=>({...q,source_quote:proof,source_time:time}));
+  const parsed=context.parseSondagemQuestions(JSON.stringify({questions:enriched}));
+  assert.equal(parsed[0].source_quote,proof);assert.equal(parsed[0].source_time,time);
+  assert.throws(()=>context.parseSondagemQuestions(JSON.stringify({questions:enriched.map((q,i)=>i?q:{...q,source_quote:42})})),/source_quote.*texto/);
+});

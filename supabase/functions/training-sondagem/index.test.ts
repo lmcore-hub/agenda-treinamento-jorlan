@@ -5,7 +5,7 @@ Deno.env.set("SUPABASE_URL","https://local-test.invalid");Deno.env.set("SUPABASE
 Deno.env.set("PLAUD_TOKEN_ENCRYPTION_KEY",btoa("0123456789abcdef0123456789abcdef"));Deno.env.set("OPENAI_API_KEY","dummy-openai-key");
 const serve=Deno.serve;(Deno as any).serve=()=>({});
 const source=await Deno.readTextFile(new URL("./index.ts",import.meta.url));
-const api=await import("data:application/typescript,"+encodeURIComponent(source+"\nexport {handler,seal,unseal,hash,connect,safeEndpoint,parseMcp,mcpReply,recording,localStart,readTranscript,listRecordings,validateDraft,generateQuestions,generate,approve,callback,getSetting,settingCache,configure,openAIError};"));
+const api=await import("data:application/typescript,"+encodeURIComponent(source+"\nexport {handler,seal,unseal,hash,connect,safeEndpoint,parseMcp,mcpReply,recording,localStart,readTranscript,listRecordings,validateDraft,generateQuestions,generate,approve,callback,getSetting,settingCache,configure,openAIError,restoreDraftProvenance,listOwnDrafts,ownDraft};"));
 (Deno as any).serve=serve;
 const fetchOriginal=globalThis.fetch;
 type Call={url:URL,body:any,method:string,headers:Headers};
@@ -94,4 +94,33 @@ Deno.test('failed generation performs one API request without saving or automati
  const calls=mock(()=>new Response(JSON.stringify({error:{code:'credit_balance_exhausted',type:'insufficient_quota'}}),{status:429}));
  let caught:any;try{await api.generateQuestions(slot,{id:'r'},transcript,{questions:[],concepts:[]})}catch(e){caught=e}
  eq(caught.details.code,'credit_balance_exhausted');eq(calls.length,1);eq(calls[0].url.hostname,'api.openai.com');
+});
+Deno.test('old review payload restores only source provenance and preserves all reviewed wording',()=>{
+ const old=questions.map(({source_quote,source_time,...q})=>q);old[0].stem='Enunciado alterado e aprovado pelo responsável.';
+ const restored=api.restoreDraftProvenance(old,questions);eq(restored[0].stem,old[0].stem);eq(restored[0].source_quote,questions[0].source_quote);eq(restored[0].source_time,questions[0].source_time);eq((old[0] as any).source_quote,undefined);api.validateDraft({...draft,questions:restored},transcript);
+});
+Deno.test('restoring provenance never relaxes source validation or question count',async()=>{
+ const changed=questions.map(q=>({...q,source_quote:'Invented quote absent from the training transcript.'}));
+ await reject(()=>api.validateDraft({...draft,questions:api.restoreDraftProvenance(changed,questions)},transcript),'apoio');
+ await reject(()=>api.validateDraft({...draft,questions:api.restoreDraftProvenance(questions.slice(1),questions)},transcript),'10 questões');
+});
+Deno.test('saved draft list is owner and slot scoped and excludes transcript and questions',async()=>{
+ const calls=mock(c=>{assert(c.url.searchParams.get('admin_user_id')==='eq.owner');eq(c.url.searchParams.get('slot_id'),'eq.slot');eq(c.url.searchParams.get('status'),'eq.draft');assert(!c.url.searchParams.get('select')?.includes('transcript'));assert(!c.url.searchParams.get('select')?.includes('questions'));return[{id:'draft',slot_id:'slot',course_id:'course',status:'draft'}]});
+ const result=await api.listOwnDrafts({user_id:'owner'},'slot');eq(result.drafts[0].question_count,10);eq(calls.length,1);assert(!('transcript' in result.drafts[0]));
+});
+Deno.test('a saved draft can only be reopened by its owner without a new AI call',async()=>{
+ const calls=mock(c=>{eq(c.url.searchParams.get('admin_user_id'),'eq.owner');eq(c.url.searchParams.get('id'),'eq.saved');return[{id:'saved',questions,slot_id:'slot',status:'draft'}]});
+ const result=await api.ownDraft({user_id:'owner'},'saved');eq(result.draft.questions.length,10);eq(calls.length,1);assert(!calls.some(c=>c.url.hostname==='api.openai.com'));
+ mock(()=>[]);await reject(()=>api.ownDraft({user_id:'another-owner'},'saved'),'não encontrado');
+});
+Deno.test('approval accepts the old UI payload with stored provenance and keeps reviewed edits',async()=>{
+ const original={id:'d',admin_user_id:'owner',course_id:'course',slot_id:'slot',status:'draft',transcript,title:draft.title,concept:draft.concept,questions};
+ const reviewed=questions.map(({source_quote,source_time,...q})=>q);reviewed[0].explanation='Justificativa revisada e aprovada pelo responsável.';
+ const calls=mock(c=>{
+  if(c.url.pathname.endsWith('/training_sondagem_drafts'))return[original];
+  if(c.url.pathname.endsWith('/training_sondagem_banks'))return[];
+  if(c.url.pathname.endsWith('/rpc/training_approve_sondagem_draft')){eq(c.body.p_questions[0].explanation,reviewed[0].explanation);eq(c.body.p_questions[0].source_quote,questions[0].source_quote);return{status:'approved',bank:{id:'bank',slot_id:'slot',course_id:'course'}}}
+  throw Error(c.url.toString());
+ });
+ const result=await api.approve({user_id:'owner'},{draft_id:'d',reviewed:true,questions:reviewed});eq(result.status,'approved');eq(calls.filter(c=>c.url.pathname.includes('/rpc/')).length,1);assert(!calls.some(c=>c.url.hostname==='api.openai.com'));
 });

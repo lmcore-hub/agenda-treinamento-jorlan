@@ -10,7 +10,7 @@ const load=async(path:string)=>{
   return await import("data:application/typescript,"+encodeURIComponent(source+"\nexport {pickQuestions,pickBankQuestions,bankForSlot,bindBatchBank,createBatchFromSlot,createSondagemBank,api,sondagemBanks};"));
 };
 const patched=await load("./index.ts");
-const legacySource=await Deno.readTextFile(new URL("./legacy-v24.ts",import.meta.url));
+const legacySource=await Deno.readTextFile(new URL("./training-exam-original.ts",import.meta.url));
 const legacy=await import("data:application/typescript,"+encodeURIComponent(legacySource+"\nexport {pickQuestions};"));
 (Deno as any).serve=originalServe;
 
@@ -50,7 +50,7 @@ Deno.test("Unconfigured course fails before any mutation",async()=>{
     if(["training_exam_batches","training_sondagem_banks"].includes(c.table))return[];
     throw new Error("Unexpected: "+c.table);
   });
-  try{await patched.createBatchFromSlot(new Request("https://example.invalid"),{slot_id:slot.id},{user_id:"admin"});throw new Error("Expected failure")}catch(e){assert(String(e).includes("10 questões difíceis"))}
+  try{await patched.createBatchFromSlot(new Request("https://example.invalid"),{slot_id:slot.id},{user_id:"admin"});throw new Error("Expected failure")}catch(e){assert(String(e).includes("sondagem aprovada"))}
   assert(calls.every(c=>c.method==="GET"));
 });
 Deno.test("Existing batch stays pinned to original bank after a new version",async()=>{
@@ -119,5 +119,48 @@ Deno.test("Batch listing explicitly distinguishes legacy and new sondagem metada
   const response=await patched.api(new Request(url,{headers:{"x-admin-token":"test"}}),url);
   const data=await response.json();equal(data[0].title,"Unchanged old title");equal(data[0].is_legacy,true);equal(data[0].is_sondagem,false);
   equal(data[1].is_sondagem,true);equal(data[1].sondagem_version,2);
+});
+Deno.test("An unpinned turma prefers its own approved bank over a newer course version",async()=>{
+  const own={...bank,id:"own-bank",version:2};
+  const calls=mock(c=>{
+    if(c.table==="training_exam_batches")return[];
+    if(c.table==="training_sondagem_banks"){
+      equal(c.query.get("course_id"),"eq."+courseId);equal(c.query.get("slot_id"),"eq."+slot.id);
+      return[own];
+    }
+    if(c.table==="training_exam_questions")return hardPool;
+    throw new Error("Unexpected "+c.table);
+  });
+  const result=await patched.bankForSlot(slot,"same course title");equal(result.bank.id,"own-bank");
+  equal(calls.filter(c=>c.table==="training_sondagem_banks").length,1);
+  assert(calls.every(c=>c.method==="GET"));
+});
+Deno.test("An unpinned turma can reuse the latest approved bank of the same exact course",async()=>{
+  const reused={...bank,id:"reusable-bank",version:9,slot_id:"original-turma"};
+  const calls=mock(c=>{
+    if(c.table==="training_exam_batches")return[];
+    if(c.table==="training_sondagem_banks"){
+      equal(c.query.get("course_id"),"eq."+courseId);equal(c.query.get("order"),"version.desc");
+      return c.query.has("slot_id")?[]:[reused];
+    }
+    if(c.table==="training_exam_questions")return hardPool;
+    throw new Error("Unexpected "+c.table);
+  });
+  const result=await patched.bankForSlot(slot,"same course title");equal(result.bank.id,"reusable-bank");
+  equal(result.bank.slot_id,"original-turma");equal(calls.filter(c=>c.table==="training_sondagem_banks").length,2);
+  assert(calls.every(c=>c.method==="GET"));
+});
+Deno.test("Reuse never searches a different course or client by title",async()=>{
+  const calls=mock(c=>{
+    if(c.table==="training_exam_batches")return[];
+    if(c.table==="training_sondagem_banks"){equal(c.query.get("course_id"),"eq."+courseId);assert(!c.query.has("title"));return[]}
+    throw new Error("Unexpected "+c.table);
+  });
+  try{await patched.bankForSlot(slot,"LECOM same display name");throw new Error("Expected missing course bank")}catch(e){assert(String(e).includes("sondagem aprovada"))}
+  equal(calls.filter(c=>c.table==="training_sondagem_banks").length,2);
+});
+Deno.test("Unexpected cross-course bank metadata is rejected defensively",async()=>{
+  mock(c=>c.table==="training_exam_batches"?[]:c.table==="training_sondagem_banks"?[{...bank,course_id:"other-course"}]:hardPool);
+  try{await patched.bankForSlot(slot,"same title");throw new Error("Expected cross-course rejection")}catch(e){assert(String(e).includes("outro curso"))}
 });
 Deno.test("Cleanup",()=>{globalThis.fetch=originalFetch});

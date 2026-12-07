@@ -258,10 +258,30 @@ async function generate(admin:any,body:any){
   await saveRecordingSource(slot.id,source.recording,admin.user_id);
   return{draft_id:rows[0].id,status:"draft",course_id:slot.course_id,slot_id:slot.id,...generated.draft,source_ref:sourceRef,recording:source.recording};
 }
+function restoreDraftProvenance(questions:any,original:any){
+  if(!Array.isArray(questions))return questions;
+  return questions.map((q:any,index:number)=>q&&typeof q==="object"?{
+    ...q,
+    source_quote:typeof q.source_quote==="string"?q.source_quote:original?.[index]?.source_quote,
+    source_time:typeof q.source_time==="string"?q.source_time:original?.[index]?.source_time
+  }:q);
+}
+async function listOwnDrafts(admin:any,slotId=""){
+  const filter=slotId?`&slot_id=eq.${encodeURIComponent(slotId)}`:"";
+  const rows=await db(`training_sondagem_drafts?admin_user_id=eq.${admin.user_id}&status=eq.draft${filter}&select=id,course_id,slot_id,title,created_at,status&order=created_at.desc&limit=20`);
+  // Every persisted generated draft has already passed the exact-ten validation.
+  return{drafts:rows.map((d:any)=>({...d,question_count:10}))};
+}
+async function ownDraft(admin:any,draftId:string){
+  if(!draftId)throw new AppError("Selecione um rascunho salvo.");
+  const rows=await db(`training_sondagem_drafts?id=eq.${encodeURIComponent(draftId)}&admin_user_id=eq.${admin.user_id}&select=id,course_id,slot_id,title,concept,source_ref,questions,recording,created_at,status,bank_id`);
+  if(!rows?.[0])throw new AppError("Rascunho não encontrado para este administrador.",404);
+  return{draft:rows[0]};
+}
 async function approve(admin:any,body:any){
   if(body.reviewed!==true)throw new AppError("Revise as 10 questões e confirme a liberação.");
   const rows=await db(`training_sondagem_drafts?id=eq.${encodeURIComponent(String(body.draft_id||""))}&admin_user_id=eq.${admin.user_id}&select=*`),draft=rows?.[0];if(!draft)throw new AppError("Rascunho não encontrado para este administrador.",404);
-  const reviewed={title:body.title??draft.title,concept:body.concept??draft.concept,questions:body.questions??draft.questions};
+  const reviewed={title:body.title??draft.title,concept:body.concept??draft.concept,questions:restoreDraftProvenance(body.questions??draft.questions,draft.questions)};
   if(draft.status!=="approved")validateDraft(reviewed,draft.transcript,(await previousQuestions(draft.course_id)).questions.map((q:any)=>q.stem));
   return await db("rpc/training_approve_sondagem_draft",{method:"POST",body:JSON.stringify({p_draft_id:draft.id,p_admin_user_id:admin.user_id,p_title:reviewed.title,p_concept:reviewed.concept,p_questions:reviewed.questions})});
 }
@@ -284,6 +304,8 @@ async function handler(req:Request){
     if(action==="admin_connect"&&req.method==="POST")return json(await connect(admin));
     if(action==="admin_save_slot_source"&&req.method==="POST"){const body=await req.json();await slotInfo(String(body.slot_id||""));if(body.actual_started_at!==null&&(!body.actual_started_at||!iso(body.actual_started_at)))throw new AppError("Informe uma data e hora real válidas.");return json({slot_source:await db("rpc/training_admin_save_slot_source",{method:"POST",body:JSON.stringify({p_session_token:admin.session_token,p_slot_id:body.slot_id,p_actual_started_at:body.actual_started_at})})})}
     if(action==="admin_recordings"&&req.method==="GET"){const slot=await slotInfo(u.searchParams.get("slot_id")||"");return json({slot,recordings:await listRecordings(await plaudFor(admin.user_id),slot)})}
+    if(action==="admin_drafts"&&req.method==="GET")return json(await listOwnDrafts(admin,u.searchParams.get("slot_id")||""));
+    if(action==="admin_draft"&&req.method==="GET")return json(await ownDraft(admin,u.searchParams.get("draft_id")||""));
     if(action==="admin_generate"&&req.method==="POST")return json(await generate(admin,await req.json()));
     if(action==="admin_approve"&&req.method==="POST")return json(await approve(admin,await req.json()));
     return json({error:"Rota da sondagem não encontrada."},404);

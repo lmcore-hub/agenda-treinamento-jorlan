@@ -2,10 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { JSDOM } = (() => {
-  try { return require('jsdom'); }
-  catch (_) { return require('jsdom'); }
-})();
+const { JSDOM } = require('jsdom');
 const source = path.resolve(__dirname, '../assets/js');
 const messages = require(path.join(source, 'course-messages.js'));
 const legacyCourse = { id: 'legacy', name: 'O Raio-X da Negociação', slug: 'o-raio-x-da-negociacao' };
@@ -52,6 +49,7 @@ async function boot({ templates = [], dispatches: initialDispatches = [], bookin
   w.JorlanAdminSession = { isLocked: () => false, rpc: async (_, name, params) => {
     calls.push({ name, params });
     if (name === 'training_admin_get_state') return { courses, slots };
+    if (name === 'training_admin_get_client_catalog') return {clients:[{id:'jorlan',name:'Grupo Jorlan',courses}]};
     if (name === 'training_admin_get_pending_slot_changes') return [];
     if (name === 'training_admin_get_course_messages') return templates;
     if (name === 'training_admin_get_whatsapp_dispatches') return dispatches.map(d=>({...d}));
@@ -67,7 +65,7 @@ async function boot({ templates = [], dispatches: initialDispatches = [], bookin
     throw new Error('Unexpected RPC: ' + name);
   } };
   w.eval(fs.readFileSync(path.join(source, 'course-messages.js'), 'utf8'));
-  w.eval(fs.readFileSync(path.join(source, 'admin-scheduler.js'), 'utf8'));
+  w.eval(fs.readFileSync(path.join(source,'admin-scheduler.js'), 'utf8'));
   for (let i = 0; i < 20 && !w.document.getElementById('opNewCourse'); i++) await new Promise(resolve => setImmediate(resolve));
   assert.ok(w.document.getElementById('opNewCourse'), 'scheduler must finish booting');
   return { dom, w, doc: w.document, calls, alerts, opened, dispatches };
@@ -82,7 +80,7 @@ test('same-name courses use independent templates keyed by course id', async () 
     assert.ok(doc.getElementById('opOrientationPreview').textContent.startsWith('Segundo curso: '));
     doc.querySelector('[data-orientation-slot="slot0"]').click();
     assert.match(doc.getElementById('opOrientationPreview').textContent, /Raio-X da Negociação/);
-    assert.deepEqual(calls.map(c => c.name).sort(), ['training_admin_get_course_messages','training_admin_get_pending_slot_changes','training_admin_get_state','training_admin_get_whatsapp_dispatches'].sort());
+    assert.deepEqual(calls.map(c => c.name).sort(), ['training_admin_get_course_messages','training_admin_get_pending_slot_changes','training_admin_get_state','training_admin_get_whatsapp_dispatches','training_admin_get_client_catalog'].sort());
   } finally { dom.window.close(); }
 });
 
@@ -190,6 +188,7 @@ test('30 prior orientation sends plus 10 late confirmations selects only the 10 
     assert.deepEqual(selected,bookings.slice(30).map(b=>b.id));
     assert.equal([...doc.querySelectorAll('.op-dispatch-status')].filter(el=>el.textContent.startsWith('Envio registrado')).length,30);
     assert.equal([...doc.querySelectorAll('.op-dispatch-status')].filter(el=>el.textContent==='Ainda não enviado').length,10);
+    doc.querySelector('[data-orientation-filter="all"]').click();
     doc.getElementById('opSelectAllOrientation').click();
     assert.equal(doc.querySelectorAll('.op-orient-check:checked').length,40,'previously sent recipients remain available for deliberate resend');
   }finally{dom.window.close()}

@@ -247,6 +247,7 @@ test('Administrative pages load the lifecycle before consumers', () => {
 function panelResponse(name) {
   if (name === 'training_admin_session_profile') return { data: { display_name: 'Test admin', role: 'Administrador' } };
   if (name === 'training_admin_get_state') return { data: { slots: [], courses: [] } };
+  if (name === 'training_admin_get_client_catalog') return { data: { clients: [] } };
   if (name === 'training_admin_list_users' || name === 'training_admin_get_pending_slot_changes' || name === 'training_admin_get_course_messages' || name === 'training_admin_get_whatsapp_dispatches') return { data: [] };
   if (name === 'training_admin_logout') return { data: true };
   throw new Error('Unexpected RPC in integration test');
